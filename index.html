@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Two Fingers — Hand DJ</title>
+<style>
+  :root {
+    --bg: #0e0f12; --panel: #17191e; --panel2: #1e2026; --line: #2a2d35; --text: #e9eaee; --dim: #8b8f9a;
+    --a: #36c5f0; --b: #ff8a2a; --ok: #2ee66b;
+    --c-vol: #3aa8ff; --c-eq: #ffc928; --c-filt: #f07cf0; --c-loop: #ff9d1c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 22px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: .5px; }
+  header h1 span { color: var(--dim); font-weight: 400; }
+  #status { color: var(--dim); font-size: 13px; }
+  main { display: grid; grid-template-columns: 270px 1fr 270px; gap: 16px; padding: 16px 22px 0; }
+  .deck { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .deck h2 { margin: 0; font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; }
+  .deck h2 small { color: var(--dim); font-weight: 400; font-size: 12px; }
+  #deckA h2 { color: var(--a); } #deckB h2 { color: var(--b); }
+  .track { font-size: 13px; color: var(--dim); min-height: 34px; word-break: break-word; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  button, .file { flex: 1; background: #22252c; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; cursor: pointer; font: inherit; font-size: 13px; text-align: center; }
+  button:hover, .file:hover { border-color: #444a56; }
+  .file input { display: none; }
+  .play { flex: none; font-size: 15px; padding: 10px; }
+  .deck { justify-content: flex-start; }
+  .controls { flex: 1; min-height: 170px; }
+  .play.on { border-color: var(--ok); color: var(--ok); }
+  .on-loop { border-color: var(--c-loop) !important; color: var(--c-loop); }
+  .bpm { font: 600 20px/1 ui-monospace, Consolas, monospace; }
+  .bpm small { font-size: 11px; color: var(--dim); font-weight: 400; }
+  .controls { display: grid; grid-template-columns: 34px 1fr; gap: 12px; }
+  .vol { writing-mode: vertical-lr; direction: rtl; width: 34px; height: 100%; accent-color: currentColor; }
+  #deckA .vol { color: var(--a); } #deckB .vol { color: var(--b); }
+  .knobs { display: flex; flex-direction: column; gap: 6px; }
+  .knobs label { display: grid; grid-template-columns: 52px 1fr 40px; align-items: center; gap: 6px; font-size: 11px; color: var(--dim); letter-spacing: .5px; }
+  .knobs label output { text-align: right; font-family: ui-monospace, Consolas, monospace; }
+  .knobs input { width: 100%; }
+  .knobs .eq { accent-color: var(--c-eq); } .knobs .filt { accent-color: var(--c-filt); } .knobs .tempo { accent-color: #aaa; }
+  .level { height: 8px; background: #0b0c0f; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .level i { display: block; height: 100%; width: 0%; }
+  #deckA .level i { background: linear-gradient(to right, var(--a), #9be6ff); }
+  #deckB .level i { background: linear-gradient(to right, var(--b), #ffd2a8); }
+  .beats { display: flex; gap: 4px; }
+  .beats span { flex: 1; height: 6px; border-radius: 3px; background: #2a2d35; }
+  .beats span.hit { background: var(--text); }
+  .gesture { font-size: 13px; padding: 7px 10px; border-radius: 8px; background: #0b0c0f; border: 1px solid var(--line); }
+  .stagecol { display: flex; flex-direction: column; gap: 12px; }
+  .stage { position: relative; background: #000; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); aspect-ratio: 16 / 10; }
+  .stage video, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .stage video { transform: scaleX(-1); opacity: .7; }
+  .mixer { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 18px; display: flex; align-items: center; gap: 14px; }
+  .mixer label { color: var(--dim); white-space: nowrap; font-size: 13px; }
+  .mixer .a { color: var(--a); } .mixer .b { color: var(--b); }
+  #xfader { flex: 1; accent-color: #fff; }
+  /* Transition panel — styled like the Spotify mix editor */
+  .tx { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tx .opt { background: var(--panel2); border-radius: 10px; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .tx .opt b { border-left: 3px solid var(--c, #ddd); padding-left: 9px; font-weight: 600; }
+  .tx select { background: transparent; color: var(--dim); border: none; font: inherit; text-align: right; cursor: pointer; }
+  .tx select option { background: var(--panel2); color: var(--text); }
+  .switch { position: relative; width: 42px; height: 24px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: #444; border-radius: 12px; transition: .2s; cursor: pointer; }
+  .switch span::before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + span { background: var(--ok); }
+  .switch input:checked + span::before { transform: translateX(18px); }
+  .tx .go { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; }
+  #txBtn { flex: none; padding: 10px 18px; border-color: var(--ok); color: var(--ok); }
+  .progress { flex: 1; height: 8px; background: #0b0c0f; border-radius: 4px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: linear-gradient(to right, var(--a), var(--c-filt), var(--b)); }
+  #txLabel { color: var(--dim); font-size: 12px; min-width: 140px; text-align: right; }
+  .help { margin: 16px 22px 28px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .help div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .help b { font-size: 20px; margin-right: 6px; }
+  .help p { margin: 4px 0 0; color: var(--dim); font-size: 12.5px; }
+  #startOverlay { position: fixed; inset: 0; background: rgba(8,9,11,.93); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 10; text-align: center; padding: 20px; }
+  #startOverlay h2 { margin: 0; font-size: 28px; }
+  #startOverlay p { margin: 0; color: var(--dim); max-width: 460px; }
+  #startBtn { flex: none; padding: 14px 28px; font-size: 16px; border-color: var(--ok); color: var(--ok); }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } .help { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+
+<div id="startOverlay">
+  <h2>✌️ Two Fingers</h2>
+  <p>A DJ mixer you control with your hands. Needs your webcam. Everything runs in your browser — no video leaves your computer.</p>
+  <button id="startBtn">Start camera &amp; mixer</button>
+  <p id="startMsg"></p>
+</div>
+
+<header>
+  <h1>Two Fingers <span>— hand DJ mixer</span></h1>
+  <div id="status">Waiting to start…</div>
+</header>
+
+<main>
+  <!-- DECK TEMPLATE (filled for A and B by script) -->
+  <template id="deckTpl">
+    <h2><span class="title"></span> <small class="hand"></small></h2>
+    <div class="track">No track loaded</div>
+    <div class="row">
+      <label class="file">Load MP3<input type="file" accept="audio/*"></label>
+      <button class="demo">Demo beat</button>
+    </div>
+    <div class="row">
+      <div class="bpm">—<small> BPM</small></div>
+      <button class="sync" title="Match tempo + beat to the other deck">SYNC</button>
+      <button class="loopbtn" title="Loop the current 8 beats">LOOP 8</button>
+    </div>
+    <div class="beats"><span></span><span></span><span></span><span></span></div>
+    <button class="play">▶ Play</button>
+    <div class="controls">
+      <input class="vol" type="range" min="0" max="1" step="0.01" value="0.8" title="Volume">
+      <div class="knobs">
+        <label>HIGH<input class="eq" data-band="high" type="range" min="-40" max="6" step="0.5" value="0"><output>0</output></label>
+        <label>MID<input class="eq" data-band="mid" type="range" min="-40" max="6" step="0.5" value="0"><output>0</output></label>
+        <label>LOW<input class="eq" data-band="low" type="range" min="-40" max="6" step="0.5" value="0"><output>0</output></label>
+        <label>FILTER<input class="filt" type="range" min="-1" max="1" step="0.01" value="0"><output>off</output></label>
+        <label>TEMPO<input class="tempo" type="range" min="-0.1" max="0.1" step="0.001" value="0"><output>0%</output></label>
+        <div class="level"><i></i></div>
+      </div>
+    </div>
+    <div class="gesture">Hand: <b>not seen</b></div>
+  </template>
+
+  <section class="deck" id="deckA"></section>
+
+  <div class="stagecol">
+    <section class="stage">
+      <video id="cam" playsinline muted></video>
+      <canvas id="overlay"></canvas>
+    </section>
+
+    <section class="mixer">
+      <label class="a">Deck 1</label>
+      <input id="xfader" type="range" min="0" max="1" step="0.005" value="0.5" title="Crossfader">
+      <label class="b">Deck 2</label>
+    </section>
+
+    <section class="tx">
+      <div class="opt" style="--c:#ddd"><b>Length</b>
+        <select id="txLen"><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option></select></div>
+      <div class="opt" style="--c:var(--c-vol)"><b>Volume</b>
+        <select id="txVol"><option value="overlap" selected>Overlap</option><option value="crossfade">Crossfade</option><option value="cut">Cut at centre</option></select></div>
+      <div class="opt" style="--c:var(--c-eq)"><b>EQ</b>
+        <select id="txEq"><option value="bass" selected>Center bass swap</option><option value="gradual">Gradual bass swap</option><option value="none">None</option></select></div>
+      <div class="opt" style="--c:var(--c-filt)"><b>Filter</b>
+        <select id="txFilt"><option value="hp" selected>High pass in / out</option><option value="lp">Low pass in / out</option><option value="none">None</option></select></div>
+      <div class="opt" style="--c:var(--c-loop)"><b>Looping</b>
+        <select id="txLoop"><option value="none">None</option><option value="8" selected>8 beat loop</option></select></div>
+      <div class="opt"><b style="border:none;padding:0">Beatmatching</b>
+        <label class="switch"><input id="beatmatch" type="checkbox" checked><span></span></label></div>
+      <div class="go">
+        <button id="txBtn">👏 Transition</button>
+        <div class="progress"><i id="txBar"></i></div>
+        <div id="txLabel">Clap or press T</div>
+      </div>
+    </section>
+  </div>
+
+  <section class="deck" id="deckB"></section>
+</main>
+
+<section class="help">
+  <div><b>✊</b><strong>Fist</strong><p>Play / pause that hand's deck.</p></div>
+  <div><b>👌</b><strong>Pinch</strong><p>Thumb + index, other fingers up. Move up / down → volume.</p></div>
+  <div><b>✌️</b><strong>Two fingers</strong><p>Slide left / right → crossfader.</p></div>
+  <div><b>☝️</b><strong>Point</strong><p>Index only. Move up / down → bass (LOW EQ). Kill it for a bass swap.</p></div>
+  <div><b>🤘</b><strong>Rock sign</strong><p>Twist your wrist like a knob → filter. Left = low-pass, right = high-pass.</p></div>
+  <div><b>🤙</b><strong>Pinky out</strong><p>Toggle an 8-beat loop on that deck.</p></div>
+  <div><b>👏</b><strong>Clap</strong><p>Bring both hands together → auto transition with the settings above.</p></div>
+  <div><b>🖐️</b><strong>Open hand</strong><p>Neutral — let go of a control.</p></div>
+</section>
+
+<script type="module">
+import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const statusEl = $("#status");
+const video = $("#cam");
+const canvas = $("#overlay");
+const g = canvas.getContext("2d");
+const xfaderEl = $("#xfader");
+const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+const mod = (a, n) => ((a % n) + n) % n;
+
+/* ==================================================================
+ * BPM + FIRST-BEAT DETECTION
+ * Onset envelope (bass-weighted) -> autocorrelation for rough tempo
+ * -> fit a beat grid (tempo + phase) to the onsets for precision.
+ * ================================================================== */
+function detectBpm(buf) {
+  const sr = buf.sampleRate, hop = 512;
+  const c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0;
+  const n = Math.min(buf.length, sr * 90), frames = Math.floor(n / hop);
+  if (frames < 200) return { bpm: 120, firstBeat: 0 };
+  const lowEnv = new Float32Array(frames), fullEnv = new Float32Array(frames);
+  const a = 1 - Math.exp(-2 * Math.PI * 150 / sr);
+  let lp = 0, accL = 0, accF = 0, f = 0;
+  for (let i = 0; i < frames * hop; i++) {
+    const x = (c0[i] + c1[i]) / 2;
+    lp += a * (x - lp);
+    accL += lp * lp; accF += x * x;
+    if ((i + 1) % hop === 0) { lowEnv[f] = Math.sqrt(accL / hop); fullEnv[f] = Math.sqrt(accF / hop); accL = accF = 0; f++; }
+  }
+  const onset = new Float32Array(frames);
+  let maxO = 1e-9;
+  for (let i = 1; i < frames; i++) {
+    onset[i] = Math.max(0, lowEnv[i] - lowEnv[i - 1]) * 2 + Math.max(0, fullEnv[i] - fullEnv[i - 1]);
+    maxO = Math.max(maxO, onset[i]);
+  }
+  for (let i = 0; i < frames; i++) onset[i] /= maxO;
+  const fr = sr / hop;
+  const at = x => { const i = Math.floor(x), t = x - i; return i >= 0 && i + 1 < frames ? onset[i] * (1 - t) + onset[i + 1] * t : 0; };
+  const score = bpm => {
+    const lag = 60 * fr / bpm; let s = 0;
+    for (let i = 0; i + 2 * lag < frames; i++) s += onset[i] * (at(i + lag) + 0.5 * at(i + 2 * lag));
+    return s;
+  };
+  let best = 120, bestS = -1;
+  for (let b = 70; b <= 180; b += 0.25) { const s = score(b); if (s > bestS) { bestS = s; best = b; } }
+  const peak = x => Math.max(at(x - 1), at(x), at(x + 1));
+  const comb = b => {
+    const period = 60 * fr / b; let bs = -1, bo = 0;
+    for (let o = 0; o < period; o += 0.5) {
+      let s = 0;
+      for (let x = o; x < frames - 1; x += period) s += peak(x);
+      if (s > bs) { bs = s; bo = o; }
+    }
+    return [bs, bo];
+  };
+  let bestO = 0, bestC = -1;
+  for (const base of [best, best * 2, best / 2]) {
+    if (base < 60 || base > 200) continue;
+    for (let b = base - 1.5; b <= base + 1.5; b += 0.05) {
+      const [s, o] = comb(b);
+      const sc = s * Math.pow(60 * fr / b, 0.5);
+      if (sc > bestC) { bestC = sc; best = b; bestO = o; }
+    }
+  }
+  if (Math.abs(best - Math.round(best)) < 0.12) { best = Math.round(best); bestO = comb(best)[1]; }
+  const spb = 60 / best;
+  return { bpm: Math.round(best * 100) / 100, firstBeat: mod(bestO * hop / sr + 0.018, spb) };
+}
+
+/* ==================================================================
+ * AUDIO ENGINE
+ * buffer source -> LOW -> MID -> HIGH -> HP -> LP -> volume -> crossfade -> analyser -> master
+ * ================================================================== */
+let ctx, master;
+let beatmatch = true;
+
+class Deck {
+  constructor(id, color, demo) {
+    this.id = id; this.color = color; this.demo = demo;
+    this.root = $("#deck" + id);
+    this.root.append($("#deckTpl").content.cloneNode(true));
+    $(".title", this.root).textContent = id === "A" ? "Deck 1" : "Deck 2";
+    $(".hand", this.root).textContent = id === "A" ? "left hand" : "right hand";
+    this.ui = {
+      track: $(".track", this.root), play: $(".play", this.root), vol: $(".vol", this.root),
+      level: $(".level i", this.root), gesture: $(".gesture b", this.root), file: $("input[type=file]", this.root),
+      demo: $(".demo", this.root), bpm: $(".bpm", this.root), sync: $(".sync", this.root), loop: $(".loopbtn", this.root),
+      beats: $$(".beats span", this.root), filt: $(".filt", this.root), tempo: $(".tempo", this.root),
+      eq: Object.fromEntries($$(".eq", this.root).map(el => [el.dataset.band, el])),
+    };
+    this.volume = 0.8; this.eqDb = { low: 0, mid: 0, high: 0 }; this.filter = 0;
+    this.buffer = null; this.playing = false; this.offset = 0; this.t0 = 0; this.rate = 1;
+    this.bpm = 0; this.firstBeat = 0; this.loop = null;
+    this.levelData = new Uint8Array(256);
+  }
+
+  get other() { return this === decks.A ? decks.B : decks.A; }
+
+  init() {
+    this.eqNodes = {
+      low: ctx.createBiquadFilter(), mid: ctx.createBiquadFilter(), high: ctx.createBiquadFilter(),
+    };
+    Object.assign(this.eqNodes.low, { type: "lowshelf" }); this.eqNodes.low.frequency.value = 220;
+    Object.assign(this.eqNodes.mid, { type: "peaking" }); this.eqNodes.mid.frequency.value = 1000; this.eqNodes.mid.Q.value = 0.7;
+    Object.assign(this.eqNodes.high, { type: "highshelf" }); this.eqNodes.high.frequency.value = 3500;
+    this.hp = ctx.createBiquadFilter(); this.hp.type = "highpass"; this.hp.frequency.value = 10; this.hp.Q.value = 1.1;
+    this.lp = ctx.createBiquadFilter(); this.lp.type = "lowpass"; this.lp.frequency.value = 22000; this.lp.Q.value = 1.1;
+    this.volNode = ctx.createGain(); this.xfNode = ctx.createGain();
+    this.analyser = ctx.createAnalyser(); this.analyser.fftSize = 256;
+    this.eqNodes.low.connect(this.eqNodes.mid).connect(this.eqNodes.high).connect(this.hp).connect(this.lp)
+      .connect(this.volNode).connect(this.xfNode).connect(this.analyser).connect(master);
+    this.input = this.eqNodes.low;
+    this.setVolume(this.volume);
+
+    const u = this.ui;
+    u.play.onclick = () => this.toggle();
+    u.vol.oninput = e => this.setVolume(+e.target.value);
+    for (const [band, el] of Object.entries(u.eq)) el.oninput = e => this.setEq(band, +e.target.value);
+    u.filt.oninput = e => this.setFilter(+e.target.value);
+    u.tempo.oninput = e => this.setRate(1 + +e.target.value);
+    u.sync.onclick = () => this.syncTo(this.other);
+    u.loop.onclick = () => this.setLoop(!this.loop);
+    u.file.onchange = e => e.target.files[0] && this.loadFile(e.target.files[0]);
+    u.demo.onclick = () => this.loadDemo();
+    this.root.addEventListener("dragover", e => e.preventDefault());
+    this.root.addEventListener("drop", e => {
+      e.preventDefault();
+      const f = e.dataTransfer.files[0];
+      if (f && f.type.startsWith("audio")) this.loadFile(f);
+    });
+  }
+
+  /* ---------- loading ---------- */
+  async loadFile(file) {
+    this.ui.track.textContent = "Decoding " + file.name + "…";
+    const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+    this.setBuffer(buf, file.name);
+  }
+  async loadDemo() {
+    this.ui.track.textContent = "Generating demo beat…";
+    const buf = await makeDemoBeat(this.demo);
+    this.setBuffer(buf, this.demo.name);
+  }
+  setBuffer(buf, name) {
+    const was = this.playing;
+    if (was) this.stopSource();
+    this.buffer = buf; this.offset = 0; this.loop = null; this.renderLoop();
+    this.ui.track.textContent = name + " · analysing beat…";
+    // Let the UI paint before the (short) analysis runs.
+    setTimeout(() => {
+      const { bpm, firstBeat } = detectBpm(buf);
+      this.bpm = bpm; this.firstBeat = firstBeat; this.offset = firstBeat;
+      this.ui.track.textContent = name;
+      this.renderBpm();
+      if (was) this.play();
+    }, 30);
+  }
+
+  /* ---------- transport ---------- */
+  spb() { return 60 / (this.bpm || 120); }            // seconds per beat, in track time
+  position() {
+    if (!this.buffer) return 0;
+    if (!this.playing) return this.offset;
+    let p = this.offset + (ctx.currentTime - this.t0) * this.rate;
+    if (this.loop && p >= this.loop.end) p = this.loop.start + mod(p - this.loop.start, this.loop.end - this.loop.start);
+    return mod(p, this.buffer.duration);
+  }
+  beatPhase() { return mod((this.position() - this.firstBeat) / this.spb(), 1); }
+  beatIndex() { return Math.floor(mod((this.position() - this.firstBeat) / this.spb(), 4)); }
+
+  play() {
+    if (!this.buffer || this.playing) return;
+    const s = this.src = ctx.createBufferSource();
+    s.buffer = this.buffer; s.loop = true;
+    s.loopStart = this.loop ? this.loop.start : 0;
+    s.loopEnd = this.loop ? this.loop.end : 0;
+    s.playbackRate.value = this.rate;
+    s.connect(this.input);
+    this.t0 = ctx.currentTime;
+    s.start(0, this.offset);
+    this.playing = true;
+    this.renderPlay();
+  }
+  stopSource() {
+    this.offset = this.position();
+    this.src.stop(); this.src.disconnect();
+    this.playing = false;
+  }
+  pause() { if (this.playing) { this.stopSource(); this.renderPlay(); } }
+
+  async toggle() {
+    await ctx.resume();
+    if (!this.buffer) { await this.loadDemo(); await new Promise(r => setTimeout(r, 60)); }
+    if (this.playing) return this.pause();
+    // Beatmatching: drop in on the other deck's tempo and beat.
+    if (beatmatch && this.other.playing && this.other.bpm && this.bpm) this.syncTo(this.other, true);
+    this.play();
+  }
+
+  seek(pos) {
+    const was = this.playing;
+    if (was) this.stopSource();
+    this.offset = mod(pos, this.buffer.duration);
+    if (was) this.play();
+  }
+
+  setRate(r) {
+    r = clamp(r, 0.5, 2);
+    if (this.playing) { this.offset = this.position(); this.t0 = ctx.currentTime; this.src.playbackRate.setValueAtTime(r, ctx.currentTime); }
+    this.rate = r;
+    this.ui.tempo.value = clamp(r - 1, -0.1, 0.1);
+    this.ui.tempo.nextElementSibling.textContent = ((r - 1) * 100 >= 0 ? "+" : "") + ((r - 1) * 100).toFixed(1) + "%";
+    this.renderBpm();
+  }
+
+  /** Match tempo, then line up the beat with the master deck. */
+  syncTo(m, quiet = false) {
+    if (!this.buffer || !m.buffer || !this.bpm || !m.bpm) return;
+    let r = (m.bpm * m.rate) / this.bpm;
+    while (r > 1.5) r /= 2;                 // handle half / double tempo
+    while (r < 0.75) r *= 2;
+    this.setRate(r);
+    if (!m.playing) return;
+    let d = m.beatPhase() - this.beatPhase();
+    d -= Math.round(d);                     // shortest way to the beat
+    const target = this.position() + d * this.spb();
+    if (this.playing) this.seek(target); else this.offset = mod(target, this.buffer.duration);
+    if (!quiet) flash(this.ui.sync);
+  }
+
+  setLoop(on) {
+    if (!this.buffer) return;
+    const p = this.position();
+    if (this.playing) { this.offset = p; this.t0 = ctx.currentTime; }
+    if (on) {
+      const len = 8 * this.spb();
+      let start = this.firstBeat + Math.floor((p - this.firstBeat) / this.spb() + 0.05) * this.spb();
+      start = clamp(start, 0, Math.max(0, this.buffer.duration - len));
+      this.loop = { start, end: Math.min(start + len, this.buffer.duration) };
+      if (this.offset < this.loop.start || this.offset >= this.loop.end) this.offset = this.loop.start;
+    } else this.loop = null;
+    if (this.playing) {
+      this.src.loopStart = this.loop ? this.loop.start : 0;
+      this.src.loopEnd = this.loop ? this.loop.end : 0;
+    }
+    this.renderLoop();
+  }
+
+  /* ---------- mixer controls ---------- */
+  setVolume(v) {
+    this.volume = clamp(v);
+    this.volNode.gain.setTargetAtTime(this.volume, ctx.currentTime, 0.03);
+    this.ui.vol.value = this.volume;
+  }
+  setCrossGain(v) { this.xfNode.gain.setTargetAtTime(v, ctx.currentTime, 0.03); }
+
+  setEq(band, db) {
+    db = clamp(db, -40, 6);
+    this.eqDb[band] = db;
+    this.eqNodes[band].gain.setTargetAtTime(db, ctx.currentTime, 0.02);
+    const el = this.ui.eq[band];
+    el.value = db; el.nextElementSibling.textContent = db <= -39.5 ? "kill" : Math.round(db);
+  }
+
+  /** One-knob DJ filter: -1 = full low-pass, 0 = off, +1 = full high-pass. */
+  setFilter(f) {
+    f = clamp(f, -1, 1);
+    if (Math.abs(f) < 0.03) f = 0;
+    this.filter = f;
+    const t = ctx.currentTime;
+    const lpF = f < 0 ? 20000 * Math.pow(120 / 20000, -f) : 22000;
+    const hpF = f > 0 ? 20 * Math.pow(9000 / 20, f) : 10;
+    this.lp.frequency.setTargetAtTime(lpF, t, 0.02);
+    this.hp.frequency.setTargetAtTime(hpF, t, 0.02);
+    this.ui.filt.value = f;
+    this.ui.filt.nextElementSibling.textContent = f === 0 ? "off" : (f < 0 ? "LP " : "HP ") + Math.round(Math.abs(f) * 100);
+  }
+
+  resetFx() { this.setEq("low", 0); this.setEq("mid", 0); this.setEq("high", 0); this.setFilter(0); }
+
+  /* ---------- UI ---------- */
+  renderPlay() {
+    this.ui.play.textContent = this.playing ? "❚❚ Pause" : "▶ Play";
+    this.ui.play.classList.toggle("on", this.playing);
+  }
+  renderLoop() { this.ui.loop.classList.toggle("on-loop", !!this.loop); }
+  renderBpm() {
+    this.ui.bpm.innerHTML = (this.bpm ? (this.bpm * this.rate).toFixed(1) : "—") + "<small> BPM</small>";
+  }
+  renderFrame() {
+    this.analyser.getByteTimeDomainData(this.levelData);
+    let sum = 0;
+    for (const s of this.levelData) { const x = (s - 128) / 128; sum += x * x; }
+    this.ui.level.style.width = Math.min(100, Math.sqrt(sum / this.levelData.length) * 260) + "%";
+    const bi = this.playing && this.bpm ? this.beatIndex() : -1;
+    this.ui.beats.forEach((el, i) => el.classList.toggle("hit", i === bi));
+  }
+}
+
+function flash(el) { el.classList.add("on-loop"); setTimeout(() => el.classList.remove("on-loop"), 300); }
+
+const decks = {
+  A: new Deck("A", "#36c5f0", { name: "Demo beat 1 · house · 120 BPM", bpm: 120, root: 55, style: 0 }),
+  B: new Deck("B", "#ff8a2a", { name: "Demo beat 2 · techy · 124 BPM", bpm: 124, root: 73.42, style: 1 }),
+};
+let crossfader = 0.5;
+
+function setCrossfader(v) {
+  crossfader = clamp(v);
+  decks.A.setCrossGain(Math.cos(crossfader * Math.PI / 2));   // equal-power curve
+  decks.B.setCrossGain(Math.sin(crossfader * Math.PI / 2));
+  xfaderEl.value = crossfader;
+}
+xfaderEl.oninput = e => setCrossfader(+e.target.value);
+$("#beatmatch").onchange = e => beatmatch = e.target.checked;
+
+addEventListener("keydown", e => {
+  if (!ctx || e.target.tagName === "SELECT") return;
+  if (e.key === "q") decks.A.toggle();
+  if (e.key === "p") decks.B.toggle();
+  if (e.key === "t") startTransition();
+  if (e.key === "ArrowLeft") setCrossfader(crossfader - 0.05);
+  if (e.key === "ArrowRight") setCrossfader(crossfader + 0.05);
+});
+
+/* ==================================================================
+ * DEMO BEATS — two different grooves at different tempos, 16 bars
+ * each, so you can hear beatmatching do its job.
+ * ================================================================== */
+async function makeDemoBeat({ bpm, root, style }) {
+  const sr = 44100, beats = 64, spb = 60 / bpm, len = beats * spb;
+  const off = new OfflineAudioContext(2, Math.ceil(sr * len), sr);
+  const noise = off.createBuffer(1, sr * 0.2, sr);
+  const nd = noise.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const out = off.createGain(); out.gain.value = 0.8; out.connect(off.destination);
+
+  const prog = style ? [1, 1, 1.189, 0.891] : [1, 1.335, 1.189, 0.891];
+  const notes = style ? [0, 2, 1, 2, 0, 3, 1, 2] : [0, 0, 1, 0, 0, 0, 1, 2];
+  const ladder = [1, 1.5, 2, 2.378];
+
+  for (let b = 0; b < beats; b++) {
+    const t = b * spb, chord = prog[Math.floor(b / 16) % 4];
+    // Kick
+    const k = off.createOscillator(), kg = off.createGain();
+    k.frequency.setValueAtTime(style ? 170 : 140, t);
+    k.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+    kg.gain.setValueAtTime(1, t); kg.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+    k.connect(kg).connect(out); k.start(t); k.stop(t + 0.45);
+    // Clap on 2 and 4
+    if (b % 2 === 1) {
+      const c = off.createBufferSource(), cf = off.createBiquadFilter(), cg = off.createGain();
+      c.buffer = noise; cf.type = "bandpass"; cf.frequency.value = 1500; cf.Q.value = 0.8;
+      cg.gain.setValueAtTime(0.5, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      c.connect(cf).connect(cg).connect(out); c.start(t);
+    }
+    // Hats: off-beat (house) or 16ths (techy)
+    const hats = style ? [0, 0.25, 0.5, 0.75] : [0.5];
+    for (const h of hats) {
+      const ht = t + h * spb, hs = off.createBufferSource(), hf = off.createBiquadFilter(), hg = off.createGain();
+      hs.buffer = noise; hf.type = "highpass"; hf.frequency.value = 7500;
+      hg.gain.setValueAtTime(h === 0.5 ? 0.22 : 0.09, ht); hg.gain.exponentialRampToValueAtTime(0.001, ht + 0.05);
+      hs.connect(hf).connect(hg).connect(out); hs.start(ht);
+    }
+    // Bass on the off-beat
+    const bt = t + spb / 2, n = off.createOscillator(), nf = off.createBiquadFilter(), ng = off.createGain();
+    n.type = "sawtooth"; n.frequency.value = root * chord;
+    nf.type = "lowpass"; nf.frequency.value = 420;
+    ng.gain.setValueAtTime(0.0001, bt); ng.gain.exponentialRampToValueAtTime(0.35, bt + 0.01);
+    ng.gain.exponentialRampToValueAtTime(0.001, bt + spb * 0.45);
+    n.connect(nf).connect(ng).connect(out); n.start(bt); n.stop(bt + spb * 0.5);
+    // Lead stab / arp
+    const lt = t + (style ? spb * 0.75 : 0), l = off.createOscillator(), lf = off.createBiquadFilter(), lg = off.createGain();
+    l.type = style ? "square" : "triangle";
+    l.frequency.value = root * 4 * chord * ladder[notes[b % notes.length]];
+    lf.type = "lowpass"; lf.frequency.value = style ? 2200 : 3000;
+    lg.gain.setValueAtTime(0.0001, lt); lg.gain.exponentialRampToValueAtTime(style ? 0.06 : 0.08, lt + 0.01);
+    lg.gain.exponentialRampToValueAtTime(0.001, lt + 0.2);
+    l.connect(lf).connect(lg).connect(out); l.start(lt); l.stop(lt + 0.22);
+  }
+  return off.startRendering();
+}
+
+/* ==================================================================
+ * AUTO TRANSITION — like Spotify's mix editor, over N bars:
+ *   volume overlap, centre bass swap, filter in/out, 8-beat loop,
+ *   with beatmatching.
+ * ================================================================== */
+let tx = null;
+const txBar = $("#txBar"), txLabel = $("#txLabel");
+$("#txBtn").onclick = () => startTransition();
+
+async function startTransition() {
+  if (!ctx) return;
+  if (tx) { finishTransition(true); return; }       // clap again = cancel
+  const from = crossfader <= 0.5 ? decks.A : decks.B, to = from.other;
+  if (!from.playing) { txLabel.textContent = "Play a deck first"; return; }
+  if (!to.buffer) { await to.loadDemo(); await new Promise(r => setTimeout(r, 120)); }
+
+  const opts = {
+    bars: +$("#txLen").value, vol: $("#txVol").value, eq: $("#txEq").value,
+    filt: $("#txFilt").value, loop: $("#txLoop").value,
+  };
+  if (beatmatch) to.syncTo(from, true);
+  if (opts.eq !== "none") to.setEq("low", -40);
+  const sign = opts.filt === "hp" ? 1 : opts.filt === "lp" ? -1 : 0;
+  to.setFilter(sign * 0.7);
+  if (!to.playing) to.play();
+  if (opts.loop === "8" && !from.loop) from.setLoop(true);
+
+  const beats = opts.bars * 4;
+  // Start on the next downbeat of the outgoing track so it lands musically.
+  const realSpb = from.spb() / from.rate;
+  const wait = (1 - from.beatPhase()) * realSpb;
+  tx = { from, to, opts, sign, t0: ctx.currentTime + wait, dur: beats * realSpb, x0: crossfader, x1: from === decks.A ? 1 : 0 };
+  txLabel.textContent = `${from === decks.A ? "Deck 1 → Deck 2" : "Deck 2 → Deck 1"} · ${opts.bars} bars`;
+}
+
+function tickTransition() {
+  if (!tx) return;
+  const { from, to, opts, sign } = tx;
+  const p = clamp((ctx.currentTime - tx.t0) / tx.dur);
+  txBar.style.width = p * 100 + "%";
+
+  // Volume shape -> crossfader position
+  let xp;
+  if (opts.vol === "overlap") xp = p < 0.35 ? (p / 0.35) * 0.5 : p < 0.65 ? 0.5 : 0.5 + ((p - 0.65) / 0.35) * 0.5;
+  else if (opts.vol === "cut") xp = p < 0.5 ? 0 : 1;
+  else xp = p;
+  setCrossfader(tx.x0 + (tx.x1 - tx.x0) * xp);
+
+  // EQ: swap the basslines so they never fight
+  if (opts.eq === "bass") { from.setEq("low", p < 0.5 ? 0 : -40); to.setEq("low", p < 0.5 ? -40 : 0); }
+  else if (opts.eq === "gradual") { from.setEq("low", -40 * p); to.setEq("low", -40 * (1 - p)); }
+
+  // Filter: incoming opens up over the first half, outgoing closes over the whole thing
+  if (sign) { to.setFilter(sign * 0.7 * Math.max(0, 1 - p * 2)); from.setFilter(sign * 0.85 * p); }
+
+  if (p >= 1) finishTransition(false);
+}
+
+function finishTransition(cancelled) {
+  const { from, to } = tx;
+  if (!cancelled) {
+    from.pause(); from.setLoop(false); from.resetFx();
+    to.setFilter(0); to.setEq("low", 0);
+    setCrossfader(tx.x1);
+  } else {
+    to.resetFx(); from.resetFx();
+  }
+  txLabel.textContent = cancelled ? "Cancelled" : "Done ✓";
+  setTimeout(() => { if (!tx) { txBar.style.width = "0"; txLabel.textContent = "Clap or press T"; } }, 1500);
+  tx = null;
+}
+
+/* ==================================================================
+ * GESTURES
+ * ================================================================== */
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+function classify(lm) {
+  const size = dist(lm[0], lm[9]) || 1e-6;
+  const up = (tip, pip) => dist(lm[0], lm[tip]) > dist(lm[0], lm[pip]) * 1.15;
+  const idx = up(8, 6), mid = up(12, 10), ring = up(16, 14), pinky = up(20, 18);
+  const pinch = dist(lm[4], lm[8]) / size;
+  const count = idx + mid + ring + pinky;
+
+  if (count === 0) return "fist";
+  if (idx && mid && !ring && !pinky) return "peace";
+  if (idx && !mid && !ring && pinky) return "rock";
+  if (idx && !mid && !ring && !pinky) return "point";
+  if (!idx && !mid && !ring && pinky) return "pinky";
+  if (pinch < 0.35 && (mid + ring + pinky) >= 2) return "pinch";
+  if (count >= 3) return "open";
+  return "other";
+}
+
+const LABELS = {
+  fist: "✊ play / pause", peace: "✌️ crossfader", pinch: "👌 volume", point: "☝️ bass",
+  rock: "🤘 filter", pinky: "🤙 loop", open: "🖐️ neutral", other: "…",
+};
+
+const hands = {};
+for (const s of ["A", "B"]) hands[s] = { stable: null, candidate: null, frames: 0, start: null, x: 0, y: 0, angle: 0 };
+let xfOwner = null;
+const STABLE_FRAMES = 3;
+
+// Hand roll angle on screen (0 = fingers pointing up; positive = twisted clockwise as you see it).
+function handAngle(lm) {
+  const dx = (1 - lm[9].x) - (1 - lm[0].x), dy = lm[9].y - lm[0].y;
+  return Math.atan2(dx, -dy);
+}
+
+function updateHand(side, lm) {
+  const h = hands[side], deck = decks[side];
+  const px = 1 - lm[9].x, py = lm[9].y, ang = handAngle(lm);
+  const smooth = h.candidate !== null;
+  h.x = smooth ? h.x * 0.5 + px * 0.5 : px;
+  h.y = smooth ? h.y * 0.5 + py * 0.5 : py;
+  h.angle = smooth ? h.angle * 0.5 + ang * 0.5 : ang;
+
+  const gest = classify(lm);
+  if (gest === h.candidate) h.frames++;
+  else { h.candidate = gest; h.frames = 1; }
+  if (h.frames >= STABLE_FRAMES && gest !== h.stable) enterGesture(side, gest);
+
+  deck.ui.gesture.textContent = tx ? "🤖 auto transition" : (LABELS[h.stable] || "…");
+  if (tx || !h.start) return;                       // the transition owns the controls
+
+  switch (h.stable) {
+    case "pinch": deck.setVolume(h.start.vol + (h.start.y - h.y) * 2.5); break;
+    case "point": deck.setEq("low", h.start.low + (h.start.y - h.y) * 110); break;
+    case "rock":  deck.setFilter(h.start.filter + (h.angle - h.start.angle) / (Math.PI / 2.5)); break;
+    case "peace": if (xfOwner === side) setCrossfader(h.start.xf + (h.x - h.start.x) * 2); break;
+  }
+}
+
+function enterGesture(side, gest) {
+  const h = hands[side], deck = decks[side];
+  if (h.stable === "peace" && xfOwner === side) xfOwner = null;
+  h.stable = gest;
+  h.start = { x: h.x, y: h.y, angle: h.angle, vol: deck.volume, xf: crossfader, low: deck.eqDb.low, filter: deck.filter };
+  if (tx) return;
+  if (gest === "fist") deck.toggle();
+  if (gest === "pinky") deck.setLoop(!deck.loop);
+  if (gest === "peace" && !xfOwner) xfOwner = side;
+}
+
+function loseHand(side) {
+  const h = hands[side];
+  if (xfOwner === side) xfOwner = null;
+  Object.assign(h, { stable: null, candidate: null, frames: 0, start: null });
+  decks[side].ui.gesture.textContent = "not seen";
+}
+
+/* ==================================================================
+ * CAMERA + TRACKING LOOP
+ * ================================================================== */
+let landmarker, lastVideoTime = -1;
+let clapFrames = 0, lastClap = 0;
+
+async function start() {
+  const msg = $("#startMsg");
+  $("#startBtn").disabled = true;
+  try {
+    ctx = new AudioContext();
+    master = ctx.createGain();
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -3; limiter.ratio.value = 12;
+    master.connect(limiter).connect(ctx.destination);
+    decks.A.init(); decks.B.init();
+    setCrossfader(0.5);
+
+    msg.textContent = "Asking for camera…";
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 }, audio: false });
+    await video.play();
+
+    msg.textContent = "Loading hand-tracking model (a few MB)…";
+    const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+    const opts = delegate => ({
+      baseOptions: { modelAssetPath: MODEL_URL, delegate },
+      runningMode: "VIDEO", numHands: 2,
+      minHandDetectionConfidence: 0.6, minHandPresenceConfidence: 0.6, minTrackingConfidence: 0.5,
+    });
+    try { landmarker = await HandLandmarker.createFromOptions(fileset, opts("GPU")); }
+    catch { landmarker = await HandLandmarker.createFromOptions(fileset, opts("CPU")); }
+
+    $("#startOverlay").remove();
+    statusEl.textContent = "Tracking hands · keys: Q / P play · ← → crossfader · T transition";
+    requestAnimationFrame(loop);
+  } catch (err) {
+    console.error(err);
+    msg.textContent = "Couldn't start: " + err.message + ". Check camera permission, or see README for the local-server option.";
+    $("#startBtn").disabled = false;
+  }
+}
+$("#startBtn").onclick = start;
+
+function loop() {
+  if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime;
+    handleResults(landmarker.detectForVideo(video, performance.now()));
+  }
+  tickTransition();
+  decks.A.renderFrame(); decks.B.renderFrame();
+  requestAnimationFrame(loop);
+}
+
+function handleResults(res) {
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width; canvas.height = rect.height;
+  g.clearRect(0, 0, canvas.width, canvas.height);
+  g.strokeStyle = "rgba(255,255,255,.15)"; g.setLineDash([6, 8]);
+  g.beginPath(); g.moveTo(canvas.width / 2, 0); g.lineTo(canvas.width / 2, canvas.height); g.stroke();
+  g.setLineDash([]);
+
+  const L = res.landmarks || [];
+
+  // 👏 Clap: both palms close together.
+  if (L.length === 2 && dist(L[0][9], L[1][9]) < 0.18) {
+    clapFrames++;
+    if (clapFrames === 3 && performance.now() - lastClap > 2500) { lastClap = performance.now(); startTransition(); }
+    for (const lm of L) drawHand(lm, "#ffffff", "👏 clap");
+    return;                                  // don't let a clap trigger other gestures
+  }
+  clapFrames = 0;
+
+  const seen = {};
+  for (const lm of L) {
+    const side = (1 - lm[9].x) < 0.5 ? "A" : "B";
+    if (!seen[side]) seen[side] = lm;
+  }
+  for (const side of ["A", "B"]) {
+    if (seen[side]) { updateHand(side, seen[side]); drawHand(seen[side], decks[side].color, LABELS[hands[side].stable] || ""); }
+    else if (hands[side].candidate !== null) loseHand(side);
+  }
+}
+
+function project(p) {
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+  const s = Math.max(canvas.width / vw, canvas.height / vh);
+  const ox = (canvas.width - vw * s) / 2, oy = (canvas.height - vh * s) / 2;
+  return [ox + (1 - p.x) * vw * s, oy + p.y * vh * s];
+}
+
+function drawHand(lm, color, label) {
+  g.strokeStyle = color; g.lineWidth = 3;
+  for (const { start, end } of HandLandmarker.HAND_CONNECTIONS) {
+    const [x1, y1] = project(lm[start]), [x2, y2] = project(lm[end]);
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+  }
+  g.fillStyle = "#fff";
+  for (const p of lm) { const [x, y] = project(p); g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill(); }
+  if (!label) return;
+  const [wx, wy] = project(lm[0]);
+  g.font = "600 15px system-ui, sans-serif";
+  const w = g.measureText(label).width;
+  g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(wx - w / 2 - 8, wy + 12, w + 16, 26);
+  g.fillStyle = color; g.fillText(label, wx - w / 2, wy + 30);
+}
+</script>
+</body>
+</html>
