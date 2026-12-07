@@ -83,19 +83,69 @@
   #startOverlay p { margin: 0; color: var(--dim); max-width: 460px; }
   #startBtn { flex: none; padding: 14px 28px; font-size: 16px; border-color: var(--ok); color: var(--ok); }
   @media (max-width: 1000px) { main { grid-template-columns: 1fr; } .help { grid-template-columns: 1fr 1fr; } }
+
+/* PHOSPHOR / optical audio instrument */
+:root{--bg:#050805;--panel:#0b130b;--panel2:#101c10;--line:#365536;--text:#d5ffc4;--dim:#92b58b;--a:#a1ff76;--b:#d5ffc4;--ok:#a1ff76;--c-vol:#a1ff76;--c-eq:#a1ff76;--c-filt:#a1ff76;--c-loop:#d5ffc4;color-scheme:dark}
+body{font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.025em}
+header{padding:18px 24px;gap:16px;flex-wrap:wrap;background:var(--panel)}
+header h1{font-size:clamp(22px,3vw,32px);font-weight:900;letter-spacing:-.08em;color:var(--a)}
+header h1 span{font-size:11px;letter-spacing:.12em;display:block;text-transform:uppercase}
+#status{font-size:11px;max-width:100%;color:var(--a)}
+main{grid-template-columns:minmax(220px,1fr) minmax(0,2.5fr) minmax(220px,1fr);gap:10px;max-width:1800px;margin:auto;padding:12px}
+.deck,.stage,.mixer,.tx,.tx .opt,.help div,.gesture,button,.file,.level,.beats span,.progress,.switch span,.switch span::before{border-radius:0}
+.deck{padding:14px;gap:14px;min-width:0}
+.deck h2{text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:10px;letter-spacing:.12em}
+.deck h2 small{font-size:10px;letter-spacing:0}
+.track{overflow-wrap:anywhere;min-height:42px}
+.bpm{font-size:30px;letter-spacing:-.08em;color:var(--a)}
+button,.file{background:#101c10;color:var(--text);text-transform:uppercase;letter-spacing:.04em;border-color:var(--line)}
+button:hover,.file:hover{background:#203720;border-color:var(--a)}
+button:focus-visible,input:focus-visible,select:focus-visible,.file:focus-within{outline:2px solid var(--a);outline-offset:3px}
+button:disabled{opacity:.55;cursor:wait}
+.play.on,.on-loop{background:var(--a);color:var(--bg)!important}
+.controls{min-height:190px;flex:0 0 auto;grid-template-columns:28px minmax(0,1fr)}
+.knobs label{grid-template-columns:44px minmax(0,1fr) 35px;gap:4px}
+input[type=range]{accent-color:var(--a);min-width:0}
+#xfader,.knobs .tempo{accent-color:var(--a)}
+.level,.progress{height:12px;background:#050805}
+#deckA .level i,#deckB .level i,.progress i{background:repeating-linear-gradient(90deg,var(--a) 0 5px,#0b130b 5px 7px)}
+.beats span{background:#203720;height:8px}.beats span.hit{background:var(--a)}
+.gesture{background:#050805;text-transform:uppercase;color:var(--dim);border-left:3px solid var(--a)}
+.gesture b{color:var(--a)}
+.stage{aspect-ratio:16/10;isolation:isolate;background:#050805}
+.stage video{opacity:0}
+.stage canvas{object-fit:fill}
+#phosphorFeed{image-rendering:pixelated;object-fit:cover;transform:scaleX(-1);z-index:0}
+#overlay{z-index:1;pointer-events:none}
+.stage::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,#0003 3px 4px)}
+.hud{position:absolute;inset:0;z-index:3;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:12px;color:var(--text);font-size:10px;letter-spacing:.08em}
+.hudline{display:flex;justify-content:space-between;gap:8px}.hudline span{background:#050805;padding:3px 6px;border:1px solid var(--line)}
+.stage-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;color:var(--dim);font-size:11px}
+.stage-tools button{flex:none;padding:5px 8px}.stage.raw video{opacity:1}.stage.raw #phosphorFeed{visibility:hidden}
+.tx{gap:6px}.tx .opt{min-width:0;padding:8px;flex-wrap:wrap}.tx .opt b{border-color:var(--a);font-size:11px;text-transform:uppercase}
+.tx select{max-width:100%;color:var(--text);font-size:12px}.switch span{background:#365536}.switch input:checked+span{background:var(--a)}.switch span::before{background:#050805}
+#txLabel{min-width:0}.tx .go{flex-wrap:wrap}.progress{min-width:60px}
+.help{max-width:1776px;margin:12px auto 24px;padding:0 12px;gap:6px}.help div{padding:10px;border-left:2px solid var(--line)}.help b{font-size:11px;color:var(--a)}.help strong{text-transform:uppercase}.help p{font-size:11px}
+#startOverlay{background:#050805;gap:18px}
+#startOverlay h2{font-size:clamp(36px,9vw,100px);line-height:.95;letter-spacing:-.1em;color:var(--a)}
+#startOverlay p{max-width:470px}#startBtn{background:var(--a);color:#050805;font-weight:bold}
+.boot-label{color:var(--dim);font-size:11px;letter-spacing:.2em}
+@media(max-width:1000px){main{grid-template-columns:repeat(2,minmax(0,1fr))}.stagecol{grid-column:1/-1;grid-row:1}.help{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){main{grid-template-columns:minmax(0,1fr)}.stagecol{grid-column:1}.tx{grid-template-columns:minmax(0,1fr)}.help{grid-template-columns:1fr}header{padding:12px}.hud{padding:5px;font-size:9px}.deck{gap:10px}}
+
 </style>
 </head>
 <body>
 
 <div id="startOverlay">
-  <h2>✌️ Two Fingers</h2>
+  <div class="boot-label">PHOSPHOR / OPTICAL AUDIO SYSTEM / 01</div><h2>TWO//<br>FINGERS</h2>
   <p>A DJ mixer you control with your hands. Needs your webcam. Everything runs in your browser — no video leaves your computer.</p>
-  <button id="startBtn">Start camera &amp; mixer</button>
+  <button id="startBtn">INITIALIZE SYSTEM →</button>
   <p id="startMsg"></p>
 </div>
 
 <header>
-  <h1>Two Fingers <span>— hand DJ mixer</span></h1>
+  <h1>TWO//FINGERS <span>PHOSPHOR / GESTURE AUDIO SYSTEM</span></h1>
   <div id="status">Waiting to start…</div>
 </header>
 
@@ -134,8 +184,8 @@
   <div class="stagecol">
     <section class="stage">
       <video id="cam" playsinline muted></video>
-      <canvas id="overlay"></canvas>
-    </section>
+      <canvas id="phosphorFeed" aria-hidden="true"></canvas><canvas id="overlay"></canvas><div class="hud" aria-hidden="true"><div class="hudline"><span>OPTICAL INPUT / 01</span><span id="hudHands">HANDS: --</span></div><div class="hudline"><span>ZONE A / LEFT</span><span>ZONE B / RIGHT</span></div></div>
+    </section><div class="stage-tools"><span id="feedMode">DISPLAY / ATKINSON 1-BIT</span><button id="visionToggle" type="button" aria-pressed="true">1-BIT: ON</button></div>
 
     <section class="mixer">
       <label class="a">Deck 1</label>
@@ -168,14 +218,14 @@
 </main>
 
 <section class="help">
-  <div><b>✊</b><strong>Fist</strong><p>Play / pause that hand's deck.</p></div>
-  <div><b>👌</b><strong>Pinch</strong><p>Thumb + index, other fingers up. Move up / down → volume.</p></div>
-  <div><b>✌️</b><strong>Two fingers</strong><p>Slide left / right → crossfader.</p></div>
-  <div><b>☝️</b><strong>Point</strong><p>Index only. Move up / down → bass (LOW EQ). Kill it for a bass swap.</p></div>
-  <div><b>🤘</b><strong>Rock sign</strong><p>Twist your wrist like a knob → filter. Left = low-pass, right = high-pass.</p></div>
-  <div><b>🤙</b><strong>Pinky out</strong><p>Toggle an 8-beat loop on that deck.</p></div>
-  <div><b>👏</b><strong>Clap</strong><p>Bring both hands together → auto transition with the settings above.</p></div>
-  <div><b>🖐️</b><strong>Open hand</strong><p>Neutral — let go of a control.</p></div>
+  <div><b>&gt;</b><strong>Fist</strong><p>Play / pause that hand's deck.</p></div>
+  <div><b>&gt;</b><strong>Pinch</strong><p>Thumb + index, other fingers up. Move up / down → volume.</p></div>
+  <div><b>&gt;</b><strong>Two fingers</strong><p>Slide left / right → crossfader.</p></div>
+  <div><b>&gt;</b><strong>Point</strong><p>Index only. Move up / down → bass (LOW EQ). Kill it for a bass swap.</p></div>
+  <div><b>&gt;</b><strong>Rock sign</strong><p>Twist your wrist like a knob → filter. Left = low-pass, right = high-pass.</p></div>
+  <div><b>&gt;</b><strong>Pinky out</strong><p>Toggle an 8-beat loop on that deck.</p></div>
+  <div><b>&gt;</b><strong>Clap</strong><p>Bring both hands together → auto transition with the settings above.</p></div>
+  <div><b>&gt;</b><strong>Open hand</strong><p>Neutral — let go of a control.</p></div>
 </section>
 
 <script type="module">
@@ -190,6 +240,36 @@ const statusEl = $("#status");
 const video = $("#cam");
 const canvas = $("#overlay");
 const g = canvas.getContext("2d");
+// Only the display is processed; tracking still consumes the original video.
+const feed = $("#phosphorFeed"), fg = feed.getContext("2d", {willReadFrequently:true});
+let phosphor = true, lastPaint = -Infinity, luma = new Float32Array(0);
+$("#visionToggle").onclick = () => {
+  phosphor = !phosphor;
+  $(".stage").classList.toggle("raw", !phosphor);
+  $("#visionToggle").setAttribute("aria-pressed", String(phosphor));
+  $("#visionToggle").textContent = "1-BIT: " + (phosphor ? "ON" : "OFF");
+  $("#feedMode").textContent = phosphor ? "DISPLAY / ATKINSON 1-BIT" : "DISPLAY / RAW OPTICAL";
+};
+function paintPhosphor(now) {
+  if (!phosphor || now-lastPaint < 33 || !video.videoWidth) return;
+  lastPaint=now;
+  const w=240, h=Math.max(1,Math.round(w*video.videoHeight/video.videoWidth));
+  if(feed.width!==w || feed.height!==h){feed.width=w;feed.height=h;}
+  if(luma.length!==w*h)luma=new Float32Array(w*h);
+  fg.drawImage(video,0,0,w,h);
+  const frame=fg.getImageData(0,0,w,h), d=frame.data;
+  for(let i=0;i<luma.length;i++){const j=i*4;luma[i]=Math.min(255,Math.max(0,(d[j]*.299+d[j+1]*.587+d[j+2]*.114-128)*1.15+128));}
+  // Atkinson diffusion: six neighbours, each receives one eighth of the error.
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x,j=i*4, on=luma[i]>=128, err=(luma[i]-(on?255:0))/8;
+    if(x+1<w)luma[i+1]+=err;
+    if(x+2<w)luma[i+2]+=err;
+    if(y+1<h){if(x>0)luma[i+w-1]+=err;luma[i+w]+=err;if(x+1<w)luma[i+w+1]+=err;}
+    if(y+2<h)luma[i+2*w]+=err;
+    d[j]=on?161:5;d[j+1]=on?255:8;d[j+2]=on?118:5;d[j+3]=255;
+  }
+  fg.putImageData(frame,0,0);
+}
 const xfaderEl = $("#xfader");
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 const mod = (a, n) => ((a % n) + n) % n;
@@ -486,8 +566,8 @@ class Deck {
 function flash(el) { el.classList.add("on-loop"); setTimeout(() => el.classList.remove("on-loop"), 300); }
 
 const decks = {
-  A: new Deck("A", "#36c5f0", { name: "Demo beat 1 · house · 120 BPM", bpm: 120, root: 55, style: 0 }),
-  B: new Deck("B", "#ff8a2a", { name: "Demo beat 2 · techy · 124 BPM", bpm: 124, root: 73.42, style: 1 }),
+  A: new Deck("A", "#a1ff76", { name: "Demo beat 1 · house · 120 BPM", bpm: 120, root: 55, style: 0 }),
+  B: new Deck("B", "#d5ffc4", { name: "Demo beat 2 · techy · 124 BPM", bpm: 124, root: 73.42, style: 1 }),
 };
 let crossfader = 0.5;
 
@@ -662,8 +742,8 @@ function classify(lm) {
 }
 
 const LABELS = {
-  fist: "✊ play / pause", peace: "✌️ crossfader", pinch: "👌 volume", point: "☝️ bass",
-  rock: "🤘 filter", pinky: "🤙 loop", open: "🖐️ neutral", other: "…",
+  fist: "PLAY / PAUSE", peace: "CROSSFADER", pinch: "VOLUME", point: "LOW EQ",
+  rock: "FILTER", pinky: "LOOP 8", open: "NEUTRAL", other: "ACQUIRING",
 };
 
 const hands = {};
@@ -765,6 +845,7 @@ $("#startBtn").onclick = start;
 function loop() {
   if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
     lastVideoTime = video.currentTime;
+    paintPhosphor(performance.now());
     handleResults(landmarker.detectForVideo(video, performance.now()));
   }
   tickTransition();
@@ -781,6 +862,7 @@ function handleResults(res) {
   g.setLineDash([]);
 
   const L = res.landmarks || [];
+  $("#hudHands").textContent = "HANDS: " + String(L.length).padStart(2,"0");
 
   // 👏 Clap: both palms close together.
   if (L.length === 2 && dist(L[0][9], L[1][9]) < 0.18) {
@@ -810,16 +892,16 @@ function project(p) {
 }
 
 function drawHand(lm, color, label) {
-  g.strokeStyle = color; g.lineWidth = 3;
+  g.strokeStyle = color; g.lineWidth = 2;
   for (const { start, end } of HandLandmarker.HAND_CONNECTIONS) {
     const [x1, y1] = project(lm[start]), [x2, y2] = project(lm[end]);
     g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
   }
   g.fillStyle = "#fff";
-  for (const p of lm) { const [x, y] = project(p); g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill(); }
+  for (const p of lm) { const [x, y] = project(p); g.fillRect(x - 2, y - 2, 4, 4); }
   if (!label) return;
   const [wx, wy] = project(lm[0]);
-  g.font = "600 15px system-ui, sans-serif";
+  g.font = "600 13px monospace";
   const w = g.measureText(label).width;
   g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(wx - w / 2 - 8, wy + 12, w + 16, 26);
   g.fillStyle = color; g.fillText(label, wx - w / 2, wy + 30);
